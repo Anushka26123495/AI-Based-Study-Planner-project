@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StudyMind AI — Adaptive Study Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0D0D14;--paper:#F5F0E8;--card:#FAF7F2;--red:#E84A2F;--blue:#2563EB;--gold:#C9952A;--green:#1A7A4A;--purple:#7C3AED;--teal:#0D9488;--orange:#EA580C;--pink:#DB2777;--muted:#8B8578;--border:#D6CFC3;--white:#ffffff;--break-bg:#ECFDF5;--break-fg:#166534;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}body{font-family:'Syne',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
+header{background:var(--ink);border-bottom:3px solid var(--red);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:200}
+.logo{font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--paper)}.logo span{color:var(--red)}
+.hdr-right{display:flex;align-items:center;gap:1rem}
+.badge{font-family:'Space Mono',monospace;font-size:.6rem;background:var(--red);color:#fff;padding:3px 8px;letter-spacing:.08em}
+.mode-toggle{display:flex;border:1.5px solid #444;overflow:hidden}
+.mode-btn{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;padding:5px 12px;background:transparent;color:#aaa;border:none;cursor:pointer;letter-spacing:.05em;transition:all .2s}
+.mode-btn.active{background:var(--red);color:#fff}
+.hero{background:var(--ink);color:var(--paper);padding:2.5rem 2rem 2rem;border-bottom:2px solid var(--red);position:relative;overflow:hidden}
+.hero::after{content:'PLAN';position:absolute;right:-1rem;top:-1.5rem;font-family:'DM Serif Display',serif;font-size:9rem;color:rgba(255,255,255,.03);pointer-events:none}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(1.8rem,4vw,3rem);line-height:1.05;max-width:700px;margin-bottom:.6rem}
+.hero h1 em{color:var(--red);font-style:italic}
+.hero p{color:#b8b0a2;font-size:.9rem;max-width:520px;line-height:1.6;font-weight:400}
+.mode-info{display:inline-flex;align-items:center;gap:.5rem;margin-top:.8rem;font-family:'Space Mono',monospace;font-size:.7rem;color:var(--gold);border:1px solid var(--gold);padding:4px 10px}
+.container{max-width:1120px;margin:0 auto;padding:2rem}
+.steps{display:flex;border:2px solid var(--border);margin-bottom:2rem;background:var(--card);overflow:hidden}
+.step{flex:1;padding:.9rem 1rem;display:flex;align-items:center;gap:.65rem;border-right:1px solid var(--border);opacity:.35;transition:opacity .3s}.step:last-child{border-right:none}.step.active{opacity:1}.step.done{opacity:.65}
+.step-num{width:26px;height:26px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:.7rem;flex-shrink:0}
+.step.active .step-num{background:var(--red)}.step.done .step-num{background:var(--green)}
+.step-lbl{font-size:.77rem;font-weight:700;letter-spacing:.04em}
+.alert{padding:.8rem 1.1rem;border-left:4px solid;font-size:.83rem;margin-bottom:1rem;display:none}.alert.show{display:block}
+.alert-err{background:#fff1f0;border-color:var(--red);color:#7f1d1d}.alert-ok{background:#f0fdf4;border-color:var(--green);color:#14532d}
+.alert-info{background:#eff6ff;border-color:var(--blue);color:#1e3a8a}.alert-warn{background:#fffbeb;border-color:var(--gold);color:#78350f}
+.form-card{background:var(--card);border:2px solid var(--border);padding:2rem;margin-bottom:2rem}
+.form-card h2{font-family:'DM Serif Display',serif;font-size:1.4rem;margin-bottom:.2rem}
+.subtitle{font-size:.75rem;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:1.4rem;letter-spacing:.04em}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+.form-group{display:flex;flex-direction:column;gap:.35rem}.form-group.full{grid-column:1/-1}
+label{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+input,select,textarea{font-family:'Syne',sans-serif;font-size:.88rem;padding:.6rem .8rem;border:1.5px solid var(--border);background:#fff;color:var(--ink);outline:none;transition:border-color .2s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}textarea{resize:vertical;min-height:72px;line-height:1.5}
+.subj-list{display:flex;flex-direction:column;gap:.6rem;margin-bottom:.75rem}
+.subj-item{display:grid;grid-template-columns:2fr 1.4fr 1fr 36px 28px;gap:.5rem;align-items:center;padding:.6rem .75rem;border:1.5px solid var(--border);background:#fff}
+.subj-item input,.subj-item select{font-size:.82rem;padding:.4rem .55rem}
+.subj-color{width:36px;height:32px;border:1px solid var(--border);cursor:pointer;padding:2px}
+.subj-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:0;display:flex;align-items:center;justify-content:center}.subj-remove:hover{color:var(--red)}
+.subj-headers{display:grid;grid-template-columns:2fr 1.4fr 1fr 36px 28px;gap:.5rem;padding:0 .75rem;margin-bottom:.3rem}
+.subj-headers span{font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.upload-zone{border:2px dashed var(--border);padding:1.5rem;text-align:center;cursor:pointer;transition:all .2s;background:#fff;position:relative}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--red);background:#fff8f6}
+.upload-zone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone p{font-size:.8rem;color:var(--muted)}.upload-name{margin-top:.4rem;font-family:'Space Mono',monospace;font-size:.72rem;color:var(--green);font-weight:700}
+.btn{font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;padding:.8rem 1.6rem;border:2px solid transparent;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.45rem}
+.btn-primary{background:var(--red);color:#fff;border-color:var(--red)}.btn-primary:hover:not(:disabled){background:#c23a22}
+.btn-sec{background:transparent;color:var(--ink);border-color:var(--ink)}.btn-sec:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.btn-ghost{background:transparent;color:var(--blue);border-color:var(--blue)}.btn-ghost:hover:not(:disabled){background:var(--blue);color:#fff}
+.btn-pdf{background:var(--gold);color:#fff;border-color:var(--gold)}.btn-pdf:hover:not(:disabled){background:#a8791e}
+.btn-sm{padding:.5rem 1rem;font-size:.72rem}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-row{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.4rem;align-items:center}
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(13,13,20,.88);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;color:var(--paper)}
+.loading-overlay.show{display:flex}
+.spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'Space Mono',monospace;font-size:.8rem;letter-spacing:.06em;opacity:.8}
+.loading-sub{font-size:.7rem;color:#888;font-family:'Space Mono',monospace;text-align:center}
+#planSection{display:none}#planSection.show{display:block}
+.plan-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.2rem}
+.plan-header h2{font-family:'DM Serif Display',serif;font-size:1.75rem}
+.plan-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+.stats-row{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.stat-box{flex:1;min-width:110px;border:2px solid var(--border);padding:.9rem 1rem;background:var(--card)}
+.stat-box .num{font-family:'DM Serif Display',serif;font-size:2rem;line-height:1;color:var(--red)}
+.stat-box .lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:.2rem}
+.progress-wrap{margin-bottom:1rem}
+.progress-bar{height:5px;background:var(--border);overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .4s ease}
+.progress-label{font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);margin-bottom:.25rem}
+.timer-widget{display:flex;align-items:center;gap:.9rem;padding:.65rem 1rem;background:var(--card);border:2px solid var(--border);margin-bottom:1rem;flex-wrap:wrap}
+.timer-display{font-family:'Space Mono',monospace;font-size:1.15rem;font-weight:700;color:var(--red);min-width:60px}
+.timer-display.warning{color:var(--gold)}.timer-display.danger{color:var(--red);animation:blink .6s ease infinite}
+@keyframes blink{50%{opacity:.4}}
+.timer-lbl{font-size:.68rem;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:2px}
+.tbtn{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;padding:.4rem .9rem;border:1.5px solid;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.05em}
+.tbtn-go{background:var(--green);color:#fff;border-color:var(--green)}.tbtn-pause{background:var(--gold);color:#fff;border-color:var(--gold)}.tbtn-reset{background:transparent;color:var(--muted);border-color:var(--muted)}
+.subj-legend{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.legend-item{display:flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.filter-bar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;padding:.75rem;background:var(--card);border:1.5px solid var(--border);align-items:center}
+.filter-bar label{color:var(--muted);font-size:.68rem}
+.filter-bar select{font-size:.78rem;padding:.35rem .6rem;max-width:150px}
+.spacer{flex:1}
+.table-wrap{overflow-x:auto;border:2px solid var(--border);background:#fff}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead tr{background:var(--ink);color:var(--paper)}
+th{padding:.65rem .85rem;text-align:left;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;white-space:nowrap}
+td{padding:.58rem .85rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}tr:nth-child(even) td{background:#faf7f2}tr:hover td{background:#f0ebe2!important}
+.ck-cell{width:36px;text-align:center}
+input[type="checkbox"]{width:15px;height:15px;cursor:pointer;accent-color:var(--red)}
+tr.done td{text-decoration:line-through;color:var(--muted)}tr.done td:first-child,tr.done td:nth-child(2){text-decoration:none}
+tr.break-row td{background:var(--break-bg)!important;color:var(--break-fg)!important}
+tr.break-row td{border-bottom:1px dashed #a7f3d0}
+.pill{display:inline-block;padding:2px 7px;font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:.03em;font-weight:700;border-radius:2px}
+.p-subj{color:#fff}
+.p-diff-Hard{background:#fee2e2;color:#991b1b}.p-diff-Medium{background:#fef9c3;color:#854d0e}.p-diff-Easy{background:#dcfce7;color:#166534}
+.p-slot-Morning{background:#fef3c7;color:#92400e}.p-slot-Afternoon{background:#dbeafe;color:#1e3a8a}.p-slot-Evening{background:#ede9fe;color:#4c1d95}.p-slot-Night{background:#1f2937;color:#d1d5db}
+.p-prio-Critical{background:#fee2e2;color:#991b1b}.p-prio-High{background:#fef3c7;color:#92400e}.p-prio-Medium{background:#dbeafe;color:#1e3a8a}.p-prio-Low{background:#dcfce7;color:#166534}
+.notif-banner{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--ink);color:var(--paper);padding:1rem 1.4rem;max-width:320px;border-left:4px solid var(--red);z-index:500;font-size:.83rem;display:none;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.notif-banner.show{display:block}.notif-banner strong{display:block;margin-bottom:.3rem;font-size:.9rem}
+.nb-close{position:absolute;top:.4rem;right:.6rem;background:none;border:none;color:#888;cursor:pointer;font-size:1rem}
+hr.div{border:none;border-top:2px solid var(--border);margin:2rem 0}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}.steps{display:none}.subj-item{grid-template-columns:1fr 1fr 1fr 28px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Study<span>Planner</span> AI</div>
+  <div class="hdr-right">
+    <div class="mode-toggle" id="modeToggle">
+      <button class="mode-btn active" data-mode="multi" onclick="setMode('multi')">Multi-Subject</button>
+      <button class="mode-btn" data-mode="combo" onclick="setMode('combo')">Combination</button>
+    </div>
+
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Study <em>Planner</em><br></h1>
+  <p>Multiple subjects, real-time routine, break reminders &amp; smart priority — all in one PDF.</p>
+  <div class="mode-info" id="modeInfo">⚡ Mode: Multi-Subject — one subject per session, rotated daily</div>
+</div>
+
+<div class="container">
+<div class="steps">
+  <div class="step active" id="s1"><div class="step-num">01</div><div class="step-lbl">Subjects</div></div>
+  <div class="step" id="s2"><div class="step-num">02</div><div class="step-lbl">Schedule</div></div>
+  <div class="step" id="s3"><div class="step-num">03</div><div class="step-lbl">Generate</div></div>
+  <div class="step" id="s4"><div class="step-num">04</div><div class="step-lbl">Track &amp; Export</div></div>
+</div>
+
+<div class="alert alert-err" id="alertBox"></div>
+
+<!-- FORM -->
+<div class="form-card" id="formSection">
+  <h2>Plan Configuration</h2>
+  <p class="subtitle">// Set subjects, routine &amp; preferences</p>
+  <form id="planForm" onsubmit="submitForm(event)">
+
+    <div style="margin-bottom:1.5rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem">
+        <label style="font-size:.85rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700">📚 Subjects &amp; Exams</label>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="addSubject()">+ Add Subject</button>
+      </div>
+      <div class="subj-headers"><span>Subject Name</span><span>Exam Date</span><span>Priority</span><span>Color</span><span></span></div>
+      <div class="subj-list" id="subjList"></div>
+    </div>
+
+    <div style="margin-bottom:1.5rem">
+      <p style="font-size:.85rem;font-weight:700;margin-bottom:.8rem">🕐 Daily Schedule &amp; Routine</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Wake Up Time</label><input type="time" id="wakeTime" value="06:00"/></div>
+        <div class="form-group"><label>Sleep Time</label><input type="time" id="sleepTime" value="23:00"/></div>
+        <div class="form-group"><label>Daily Study Hours</label><input type="number" id="dailyHours" min="1" max="14" value="6" required/></div>
+        <div class="form-group"><label>Your Name (for PDF)</label><input type="text" id="studentName" placeholder="e.g. Arjun Sharma"/></div>
+        <div class="form-group full"><label>Routine / Availability</label><textarea id="availability" rows="2" placeholder="e.g. Weekday mornings free 6-9am, evenings 6-10pm, full day weekends..."></textarea></div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:1.5rem">
+      <label style="display:block;margin-bottom:.4rem">📷 Syllabus Images <span style="color:var(--muted);font-weight:400;text-transform:none;font-size:.75rem">(optional — AI extracts topics)</span></label>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="syllabusImages" accept="image/*" multiple/>
+        <span style="font-size:1.6rem;display:block;margin-bottom:.3rem">📄</span>
+        <p>Drop syllabus images here or <strong>click to browse</strong> (multiple OK)</p>
+        <p>PNG, JPG, WEBP — AI will extract and schedule all topics</p>
+        <div class="upload-name" id="uploadName"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Extra Instructions <span style="color:var(--muted);font-weight:400;text-transform:none;font-size:.72rem">(optional)</span></label>
+      <textarea id="promptExtra" rows="2" placeholder="e.g. More focus on Calculus, include weekly mocks, skip Organic Chemistry basics..."></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary" id="generateBtn">⚡ Generate Timetable</button>
+      <button type="button" class="btn btn-sec btn-sm" onclick="loadDemo()">📋 Load Demo</button>
+    </div>
+  </form>
+</div>
+
+<!-- PLAN -->
+<div id="planSection">
+  <div class="plan-header">
+    <div>
+      <h2>Your Study Timetable</h2>
+      <p id="planMeta" style="font-size:.75rem;color:var(--muted);font-family:'Space Mono',monospace;margin-top:.2rem"></p>
+    </div>
+    <div class="plan-actions">
+      <button class="btn btn-ghost btn-sm" onclick="rescheduleUncompleted()">🔄 Reschedule Pending</button>
+      <button class="btn btn-pdf btn-sm" id="pdfBtn" onclick="exportPDF()">📄 Export PDF</button>
+      <button class="btn btn-sec btn-sm" onclick="exportCSV()">↓ CSV</button>
+      <button class="btn btn-sec btn-sm" onclick="resetPlan()">← New Plan</button>
+    </div>
+  </div>
+
+  <div class="subj-legend" id="subjLegend"></div>
+
+  <div class="stats-row">
+    <div class="stat-box"><div class="num" id="stTotal">0</div><div class="lbl">Sessions</div></div>
+    <div class="stat-box"><div class="num" id="stDone">0</div><div class="lbl">Completed</div></div>
+    <div class="stat-box"><div class="num" id="stHours">0h</div><div class="lbl">Hours</div></div>
+    <div class="stat-box"><div class="num" id="stBreaks">0</div><div class="lbl">Breaks</div></div>
+    <div class="stat-box"><div class="num" id="stDays">0</div><div class="lbl">Days Left</div></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="progressLabel">0% complete</div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="timer-widget">
+    <div><div class="timer-lbl">Study Timer</div><div class="timer-display" id="timerDisplay">00:00:00</div></div>
+    <div><div class="timer-lbl">Break due in</div><div class="timer-display" id="breakDisplay">2:30:00</div></div>
+    <button class="tbtn tbtn-go" id="timerStartBtn" onclick="timerToggle()">▶ Start</button>
+    <button class="tbtn tbtn-reset" onclick="timerReset()">↺ Reset</button>
+    <span style="font-size:.7rem;color:var(--muted);font-family:'Space Mono',monospace">🔔 Notified at 2h 30min continuous study</span>
+  </div>
+
+  <div class="alert alert-info" id="rescheduleAlert"></div>
+  <div class="alert alert-warn" id="breakAlert"></div>
+
+  <div class="filter-bar">
+    <label>Filter:</label>
+    <select id="filterSubj" onchange="applyFilters()"><option value="">All Subjects</option></select>
+    <select id="filterSlot" onchange="applyFilters()"><option value="">All Slots</option><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Night</option></select>
+    <select id="filterPrio" onchange="applyFilters()"><option value="">All Priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+    <select id="filterDone" onchange="applyFilters()"><option value="">All Status</option><option value="no">Pending</option><option value="yes">Done</option></select>
+    <div class="spacer"></div>
+    <button class="btn btn-sm btn-sec" onclick="markAllToday()">✓ Mark Today Done</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th class="ck-cell">✓</th><th>Date</th><th>Subject</th><th>Topics</th>
+        <th>Difficulty</th><th>Slot</th><th>Time</th><th>Hrs</th>
+        <th>Activity</th><th>Priority</th><th>Mode</th>
+      </tr></thead>
+      <tbody id="planBody"></tbody>
+    </table>
+  </div>
+
+  <hr class="div"/>
+  <p style="font-size:.72rem;color:var(--muted);font-family:'Space Mono',monospace">
+    💡 Check sessions as you complete. ☕ BREAK rows auto-inserted every 2-3 sessions. Timer notifies at 2.5h continuous study.
+  </p>
+</div>
+</div>
+
+<div class="notif-banner" id="notifBanner">
+  <button class="nb-close" onclick="document.getElementById('notifBanner').classList.remove('show')">✕</button>
+  <strong id="notifTitle">Notification</strong>
+  <span id="notifMsg"></span>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">GENERATING…</div>
+  <div class="loading-sub" id="loadingSub"></div>
+</div>
+
+<script>
+let planRows=[], subjects=[], currentMode='multi';
+let timerInterval=null, timerSecs=0, timerRunning=false, breakNotifSent=false;
+const BREAK_LIMIT=9000;
+const SUBJ_COLORS=['#E84A2F','#2563EB','#C9952A','#1A7A4A','#7C3AED','#0D9488','#EA580C','#DB2777','#BE185D','#0369A1'];
+let subjIdCtr=0;
+
+window.addEventListener('DOMContentLoaded',()=>{
+  if('Notification'in window)Notification.requestPermission();
+  addSubject();
+  const fi=document.getElementById('syllabusImages');
+  fi.addEventListener('change',()=>{
+    const n=fi.files.length;
+    document.getElementById('uploadName').textContent=n?'✅ '+n+' file'+(n>1?'s':'')+' selected':'';
+  });
+  const uz=document.getElementById('uploadZone');
+  uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag')});
+  uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+  uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');fi.files=e.dataTransfer.files;
+    document.getElementById('uploadName').textContent='✅ '+e.dataTransfer.files.length+' file(s)';});
+});
+
+function setMode(m){
+  currentMode=m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+  document.getElementById('modeInfo').textContent=m==='multi'
+    ?'⚡ Mode: Multi-Subject — one subject per session, rotated daily'
+    :'🔀 Mode: Combination — mix 2 subjects per session strategically';
+}
+
+function addSubject(name='',examDate='',priority='Medium',color=''){
+  const id=subjIdCtr++;
+  const c=color||SUBJ_COLORS[subjects.length%SUBJ_COLORS.length];
+  subjects.push({id,name,examDate,priority,color:c});
+  renderSubjects();
+}
+function removeSubject(id){subjects=subjects.filter(s=>s.id!==id);renderSubjects();}
+function renderSubjects(){
+  const list=document.getElementById('subjList');list.innerHTML='';
+  const tomorrow=new Date(Date.now()+86400000).toISOString().split('T')[0];
+  subjects.forEach(s=>{
+    const div=document.createElement('div');div.className='subj-item';
+    div.innerHTML=`
+      <input type="text" placeholder="e.g. Mathematics" value="${esc(s.name)}" oninput="updateSubj(${s.id},'name',this.value)"/>
+      <input type="date" value="${esc(s.examDate)}" min="${tomorrow}" oninput="updateSubj(${s.id},'examDate',this.value)"/>
+      <select onchange="updateSubj(${s.id},'priority',this.value)">
+        ${['Low','Medium','High','Critical'].map(p=>`<option ${s.priority===p?'selected':''}>${p}</option>`).join('')}
+      </select>
+      <input type="color" class="subj-color" value="${s.color}" oninput="updateSubj(${s.id},'color',this.value)"/>
+      <button type="button" class="subj-remove" onclick="removeSubject(${s.id})">✕</button>`;
+    list.appendChild(div);
+  });
+}
+function updateSubj(id,field,val){const s=subjects.find(x=>x.id===id);if(s)s[field]=val;}
+
+async function submitForm(e){
+  e.preventDefault();hideAlert();
+  syncSubjectsFromDOM();
+  const valid=subjects.filter(s=>s.name&&s.examDate);
+  if(!valid.length){showAlert('Add at least one subject with a name and exam date.');return;}
+  const dh=parseInt(document.getElementById('dailyHours').value);
+  if(!dh||dh<1){showAlert('Enter valid daily study hours.');return;}
+  const today=new Date();
+  for(const s of valid){if(new Date(s.examDate)<=today){showAlert(`Exam date for "${s.name}" must be in the future.`);return;}}
+  showLoading('GENERATING YOUR TIMETABLE…','AI is analyzing subjects and building your personalized schedule…');
+  const fd=new FormData();
+  fd.append('subjects',JSON.stringify(valid));
+  fd.append('dailyHours',dh);
+  fd.append('wakeTime',document.getElementById('wakeTime').value);
+  fd.append('sleepTime',document.getElementById('sleepTime').value);
+  fd.append('availability',document.getElementById('availability').value);
+  fd.append('mode',currentMode);
+  fd.append('aspirantType',valid.length>1?'multi':'single');
+  fd.append('prompt',document.getElementById('promptExtra').value);
+  const files=document.getElementById('syllabusImages').files;
+  for(const f of files)fd.append('images',f);
+  try{
+    const res=await fetch('/analyze',{method:'POST',body:fd});
+    const data=await res.json();
+    if(!res.ok||data.error)throw new Error(data.error||'Server error');
+    renderPlan(data.text,valid);setStep(4);
+  }catch(err){showAlert('Error: '+err.message);}
+  finally{hideLoading();}
+}
+
+function syncSubjectsFromDOM(){
+  const items=document.querySelectorAll('.subj-item');
+  subjects.forEach((s,i)=>{
+    const row=items[i];if(!row)return;
+    const ins=row.querySelectorAll('input,select');
+    s.name=ins[0]?.value||s.name;s.examDate=ins[1]?.value||s.examDate;
+    s.priority=ins[2]?.value||s.priority;s.color=ins[3]?.value||s.color;
+  });
+}
+
+function parseTable(md){
+  const lines=md.split('\n').filter(l=>l.trim().startsWith('|'));
+  const rows=[];let isHdr=true;
+  for(const line of lines){
+    if(line.match(/^\s*\|[\s\-|]+\|\s*$/)){isHdr=false;continue;}
+    const cells=line.split('|').slice(1,-1).map(c=>c.trim());
+    if(isHdr){isHdr=false;continue;}
+    if(cells.length>=6)rows.push(cells);
+  }
+  return rows;
+}
+
+function renderPlan(mdText,subjectList){
+  const raw=parseTable(mdText);
+  planRows=raw.map((r,i)=>({
+    id:i,date:r[0]||'',subject:r[1]||'',topics:r[2]||'',
+    difficulty:r[3]||'',slot:r[4]||'',time:r[5]||'',
+    hours:r[6]||'1',activity:r[7]||'',priority:r[8]||'',
+    mode:r[9]||'',done:false,
+    isBreak:(r[1]||'').trim().toUpperCase()==='BREAK'
+  }));
+  if(!planRows.length){showAlert('Could not parse AI response. Try again.');return;}
+  buildSubjectLegend(subjectList);
+  buildFilterOptions();buildTable();updateStats();
+  document.getElementById('planMeta').textContent=
+    `${planRows.filter(r=>!r.isBreak).length} study sessions + ${planRows.filter(r=>r.isBreak).length} breaks · Mode: ${currentMode==='multi'?'Multi-Subject':'Combination'}`;
+  document.getElementById('planSection').classList.add('show');
+  document.getElementById('formSection').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function buildSubjectLegend(sl){
+  const leg=document.getElementById('subjLegend');leg.innerHTML='';
+  sl.forEach(s=>{
+    const d=document.createElement('div');d.className='legend-item';
+    d.innerHTML=`<div class="legend-dot" style="background:${s.color||'#888'}"></div>${esc(s.name)} — ${esc(s.examDate)}`;
+    leg.appendChild(d);
+  });
+  const b=document.createElement('div');b.className='legend-item';
+  b.innerHTML='<div class="legend-dot" style="background:#1A7A4A"></div>☕ BREAK';leg.appendChild(b);
+}
+
+function buildFilterOptions(){
+  const sel=document.getElementById('filterSubj');sel.innerHTML='<option value="">All Subjects</option>';
+  [...new Set(planRows.map(r=>r.subject).filter(s=>s&&s.toUpperCase()!=='BREAK'))].forEach(s=>{
+    const o=document.createElement('option');o.value=s;o.textContent=s;sel.appendChild(o);
+  });
+}
+
+function buildTable(filter={}){
+  const tbody=document.getElementById('planBody');tbody.innerHTML='';
+  planRows.forEach(row=>{
+    const{subj:fs='',slot:fsl='',prio:fp='',done:fd=''}=filter;
+    if(fs&&row.subject!==fs)return;
+    if(fsl&&!row.slot.includes(fsl))return;
+    if(fp&&row.priority!==fp)return;
+    if(fd==='yes'&&!row.done)return;
+    if(fd==='no'&&row.done)return;
+    const tr=document.createElement('tr');
+    tr.id='row-'+row.id;
+    if(row.done)tr.classList.add('done');
+    if(row.isBreak)tr.classList.add('break-row');
+    const slotKey=(row.slot.split(' ')[0]||'');
+    const sc=getSubjectColor(row.subject);
+    tr.innerHTML=`
+      <td class="ck-cell"><input type="checkbox" ${row.done?'checked':''} onchange="toggle(${row.id},this.checked)"/></td>
+      <td style="font-family:'Space Mono',monospace;font-size:.74rem;white-space:nowrap">${esc(row.date)}</td>
+      <td>${row.isBreak?'<span style="color:var(--break-fg);font-weight:700">☕ BREAK</span>'
+        :`<span class="pill p-subj" style="background:${sc}">${esc(row.subject)}</span>`}</td>
+      <td style="max-width:200px;font-size:.8rem">${esc(row.topics)}</td>
+      <td>${row.difficulty?`<span class="pill p-diff-${row.difficulty}">${esc(row.difficulty)}</span>`:''}</td>
+      <td>${row.slot?`<span class="pill p-slot-${slotKey}">${esc(row.slot)}</span>`:''}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:.73rem">${esc(row.time)}</td>
+      <td style="text-align:center;font-family:'Space Mono',monospace">${esc(row.hours)}</td>
+      <td style="font-size:.8rem">${esc(row.activity)}</td>
+      <td>${row.priority?`<span class="pill p-prio-${row.priority}">${esc(row.priority)}</span>`:''}</td>
+      <td style="font-size:.7rem;color:var(--muted)">${esc(row.mode)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function getSubjectColor(name){
+  if(!name||name.toUpperCase()==='BREAK')return'#1A7A4A';
+  const s=subjects.find(x=>x.name&&name.toLowerCase().includes(x.name.toLowerCase()));
+  if(s&&s.color)return s.color;
+  const idx=[...new Set(planRows.map(r=>r.subject).filter(x=>x&&x.toUpperCase()!=='BREAK'))].indexOf(name);
+  return SUBJ_COLORS[Math.max(0,idx)%SUBJ_COLORS.length];
+}
+
+function toggle(id,checked){
+  planRows[id].done=checked;
+  const tr=document.getElementById('row-'+id);
+  if(tr){if(checked)tr.classList.add('done');else tr.classList.remove('done');}
+  updateStats();
+}
+
+function updateStats(){
+  const study=planRows.filter(r=>!r.isBreak);
+  const total=study.length,done=study.filter(r=>r.done).length;
+  const hours=study.reduce((a,r)=>a+(parseFloat(r.hours)||1),0);
+  const breaks=planRows.filter(r=>r.isBreak).length;
+  const examDates=subjects.map(s=>new Date(s.examDate)).filter(d=>!isNaN(d));
+  const nearest=examDates.length?new Date(Math.min(...examDates)):null;
+  const daysLeft=nearest?Math.max(0,Math.ceil((nearest-new Date())/86400000)):0;
+  document.getElementById('stTotal').textContent=total;document.getElementById('stDone').textContent=done;
+  document.getElementById('stHours').textContent=hours+'h';document.getElementById('stBreaks').textContent=breaks;
+  document.getElementById('stDays').textContent=daysLeft;
+  const pct=total?Math.round((done/total)*100):0;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=`${pct}% complete (${done}/${total} sessions done)`;
+}
+
+function applyFilters(){
+  buildTable({subj:document.getElementById('filterSubj').value,slot:document.getElementById('filterSlot').value,
+    prio:document.getElementById('filterPrio').value,done:document.getElementById('filterDone').value});
+}
+
+function markAllToday(){
+  const today=new Date().toISOString().split('T')[0];
+  planRows.forEach(r=>{if(r.date===today&&!r.isBreak)r.done=true;});
+  buildTable();updateStats();
+  showRescheduleAlert('✅ All today\'s sessions marked complete!','ok');
+}
+
+async function rescheduleUncompleted(){
+  const pending=planRows.filter(r=>!r.done&&!r.isBreak).map(r=>r.subject+': '+r.topics);
+  if(!pending.length){showRescheduleAlert('🎉 All sessions completed!','ok');return;}
+  syncSubjectsFromDOM();
+  const nearest=subjects.reduce((a,s)=>{const d=new Date(s.examDate);return d<a?d:a;},new Date('9999-01-01'));
+  showLoading('RESCHEDULING…','AI rebuilding your remaining schedule…');
+  const fd=new FormData();
+  fd.append('pendingTopics',JSON.stringify(pending));fd.append('examDate',nearest.toISOString().split('T')[0]);
+  fd.append('dailyHours',document.getElementById('dailyHours').value||'6');
+  fd.append('wakeTime',document.getElementById('wakeTime').value);fd.append('sleepTime',document.getElementById('sleepTime').value);
+  try{
+    const res=await fetch('/reschedule',{method:'POST',body:fd});
+    const data=await res.json();
+    if(!res.ok||data.error)throw new Error(data.error);
+    if(!data.text){showRescheduleAlert('Nothing to reschedule.','info');return;}
+    const newRaw=parseTable(data.text);
+    const newRows=newRaw.map((r,i)=>({
+      id:planRows.length+i,date:r[0]||'',subject:r[1]||'',topics:r[2]||'',
+      difficulty:r[3]||'',slot:r[4]||'',time:r[5]||'',hours:r[6]||'1',
+      activity:r[7]||'',priority:r[8]||'',mode:r[9]||'',done:false,
+      isBreak:(r[1]||'').trim().toUpperCase()==='BREAK'
+    }));
+    planRows=[...planRows.filter(r=>r.done),...newRows];
+    planRows.forEach((r,i)=>r.id=i);
+    buildFilterOptions();buildTable();updateStats();
+    showRescheduleAlert('✅ Rescheduled '+newRows.length+' sessions.','ok');
+  }catch(err){showAlert('Reschedule failed: '+err.message);}
+  finally{hideLoading();}
+}
+
+async function exportPDF(){
+  syncSubjectsFromDOM();
+  const btn=document.getElementById('pdfBtn');btn.disabled=true;btn.textContent='⏳ Building PDF…';
+  showLoading('BUILDING PDF TIMETABLE…','Creating cover, weekly summary, daily schedule & legend pages…');
+  try{
+    const res=await fetch('/generate-pdf',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({rows:planRows,subjects:subjects,
+        studentName:document.getElementById('studentName').value||'Student',mode:currentMode})});
+    if(!res.ok){const d=await res.json();throw new Error(d.error||'PDF failed');}
+    const blob=await res.blob();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='StudyMind-Timetable.pdf';a.click();
+    showRescheduleAlert('✅ PDF downloaded!','ok');
+  }catch(err){showAlert('PDF Error: '+err.message);}
+  finally{btn.disabled=false;btn.textContent='📄 Export PDF';hideLoading();}
+}
+
+function exportCSV(){
+  const hdr=['Date','Subject','Topics','Difficulty','Slot','Time','Hours','Activity','Priority','Mode','Done'];
+  const rows=planRows.map(r=>[r.date,r.subject,r.topics,r.difficulty,r.slot,r.time,r.hours,r.activity,r.priority,r.mode,r.done?'Yes':'No']);
+  const csv=[hdr,...rows].map(r=>r.map(c=>`"${(c+'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='study-timetable.csv';a.click();
+}
+
+function timerToggle(){
+  if(timerRunning){
+    clearInterval(timerInterval);timerRunning=false;
+    document.getElementById('timerStartBtn').textContent='▶ Resume';
+    document.getElementById('timerStartBtn').className='tbtn tbtn-go';
+  }else{
+    timerRunning=true;
+    document.getElementById('timerStartBtn').textContent='⏸ Pause';
+    document.getElementById('timerStartBtn').className='tbtn tbtn-pause';
+    timerInterval=setInterval(()=>{
+      timerSecs++;updateTimerDisplay();
+      if(timerSecs>=BREAK_LIMIT&&!breakNotifSent){triggerBreakNotif();breakNotifSent=true;}
+    },1000);
+  }
+}
+
+function timerReset(){
+  clearInterval(timerInterval);timerRunning=false;timerSecs=0;breakNotifSent=false;
+  document.getElementById('timerStartBtn').textContent='▶ Start';
+  document.getElementById('timerStartBtn').className='tbtn tbtn-go';
+  updateTimerDisplay();document.getElementById('breakAlert').classList.remove('show');
+}
+
+function updateTimerDisplay(){
+  const h=Math.floor(timerSecs/3600),m=Math.floor((timerSecs%3600)/60),s=timerSecs%60;
+  document.getElementById('timerDisplay').textContent=
+    `${pad(h)}:${pad(m)}:${pad(s)}`;
+  const rem=Math.max(0,BREAK_LIMIT-timerSecs);
+  const rh=Math.floor(rem/3600),rm=Math.floor((rem%3600)/60),rs=rem%60;
+  const bd=document.getElementById('breakDisplay');
+  bd.textContent=`${rh}:${pad(rm)}:${pad(rs)}`;
+  bd.className='timer-display'+(rem<600?' danger':rem<1800?' warning':'');
+}
+function pad(n){return String(n).padStart(2,'0')}
+
+function triggerBreakNotif(){
+  if(Notification.permission==='granted')
+    new Notification('⏰ Break Time — StudyMind AI',{body:"You've studied 2.5 hours continuously. Rest for 20 minutes!"});
+  document.getElementById('notifTitle').textContent='⏰ Break Time!';
+  document.getElementById('notifMsg').textContent="You've studied 2.5 hours straight — rest 20 mins, hydrate, stretch!";
+  document.getElementById('notifBanner').classList.add('show');
+  setTimeout(()=>document.getElementById('notifBanner').classList.remove('show'),10000);
+  const ba=document.getElementById('breakAlert');
+  ba.textContent='☕ 2.5-hour study milestone reached! Take a 20-minute break now before continuing.';
+  ba.className='alert alert-warn show';ba.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function loadDemo(){
+  subjects=[];const d30=new Date(Date.now()+30*86400000).toISOString().split('T')[0];
+  const d50=new Date(Date.now()+50*86400000).toISOString().split('T')[0];
+  const d65=new Date(Date.now()+65*86400000).toISOString().split('T')[0];
+  addSubject('Mathematics',d30,'High','#2563EB');
+  addSubject('Physics',d50,'Medium','#E84A2F');
+  addSubject('Chemistry',d65,'Medium','#C9952A');
+  document.getElementById('wakeTime').value='06:30';document.getElementById('sleepTime').value='23:00';
+  document.getElementById('dailyHours').value='7';document.getElementById('studentName').value='Demo Student';
+  document.getElementById('availability').value='Weekday mornings 6:30-9am, evenings 6-11pm, full day weekends';
+  document.getElementById('notifTitle').textContent='📋 Demo Loaded';
+  document.getElementById('notifMsg').textContent='3 subjects loaded. Click Generate to create your timetable!';
+  document.getElementById('notifBanner').classList.add('show');
+  setTimeout(()=>document.getElementById('notifBanner').classList.remove('show'),5000);
+}
+
+function resetPlan(){
+  planRows=[];document.getElementById('planSection').classList.remove('show');
+  document.getElementById('formSection').style.display='block';
+  hideAlert();document.getElementById('rescheduleAlert').classList.remove('show');
+  document.getElementById('breakAlert').classList.remove('show');
+  timerReset();setStep(1);window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showLoading(txt,sub){document.getElementById('loadingText').textContent=txt||'LOADING…';
+  document.getElementById('loadingSub').textContent=sub||'';document.getElementById('loadingOverlay').classList.add('show');}
+function hideLoading(){document.getElementById('loadingOverlay').classList.remove('show');}
+function showAlert(msg){const el=document.getElementById('alertBox');el.textContent=msg;el.className='alert alert-err show';el.scrollIntoView({behavior:'smooth',block:'center'});}
+function hideAlert(){document.getElementById('alertBox').classList.remove('show');}
+function showRescheduleAlert(msg,type){const el=document.getElementById('rescheduleAlert');el.textContent=msg;el.className=`alert alert-${type} show`;}
+function setStep(n){['s1','s2','s3','s4'].forEach((id,i)=>{const el=document.getElementById(id);el.classList.remove('active','done');if(i+1<n)el.classList.add('done');else if(i+1===n)el.classList.add('active');});}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>
